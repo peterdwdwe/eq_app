@@ -1,0 +1,61 @@
+name: Release Plugin on Tag
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+jobs:
+  create-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Get version from tag
+      id: tag_name
+      run: |
+        VERSION=${GITHUB_REF#refs/tags/}
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
+        echo "Aurora EQ Version: $VERSION"
+    
+    - name: Create Release Notes
+      id: release_notes
+      run: |
+        VERSION=${{ steps.tag_name.outputs.version }}
+        echo "Release Notes created for $VERSION" > /tmp/release_notes.md
+        echo "" >> /tmp/release_notes.md
+        echo "## Aurora EQ - VST Equalizer Plugin" >> /tmp/release_notes.md
+        echo "" >> /tmp/release_notes.md
+        echo "**Version:** $VERSION" >> /tmp/release_notes.md
+        echo "" >> /tmp/release_notes.md
+        echo "### Features" >> /tmp/release_notes.md
+        echo "- 10-band parametric equalizer" >> /tmp/release_notes.md
+        echo "- Real-time audio processing" >> /tmp/release_notes.md
+        echo "- Modern UI with dark theme" >> /tmp/release_notes.md
+        echo "- Stereo processing" >> /tmp/release_notes.md
+        echo "- Master gain control" >> /tmp/release_notes.md
+        echo "- Bypass functionality" >> /tmp/release_notes.md
+        echo "" >> /tmp/release_notes.md
+        echo "### Supported Platforms" >> /tmp/release_notes.md
+        echo "- Windows (VST3)" >> /tmp/release_notes.md
+        echo "- macOS (VST3 & AU)" >> /tmp/release_notes.md
+        echo "- Linux (VST3)" >> /tmp/release_notes.md
+        echo "" >> /tmp/release_notes.md
+        echo "### Installation" >> /tmp/release_notes.md
+        echo "Extract the appropriate plugin for your platform and copy to your DAW's plugin directory." >> /tmp/release_notes.md
+    
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        draft: false
+        prerelease: false
+        body_path: /tmp/release_notes.md
+        generate_release_notes: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
