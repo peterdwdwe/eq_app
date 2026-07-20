@@ -1,0 +1,68 @@
+name: Build VST Equalizer
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            build-type: Release
+          - os: macos-latest
+            build-type: Release
+          - os: ubuntu-latest
+            build-type: Release
+
+    steps:
+    - uses: actions/checkout@v3
+      with:
+        submodules: recursive
+
+    - name: Install Linux dependencies
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          build-essential \
+          cmake \
+          pkg-config \
+          libx11-dev \
+          libxrandr-dev \
+          libxinerama-dev \
+          libxcursor-dev
+
+    - name: Install macOS dependencies
+      if: runner.os == 'macOS'
+      run: |
+        brew install cmake
+
+    - name: Setup CMake
+      uses: jwlawson/actions-setup-cmake@v1
+      with:
+        cmake-version: '3.20.x'
+
+    - name: Create build directory
+      run: cmake -E make_directory ${{ github.workspace }}/build
+
+    - name: Configure CMake
+      shell: bash
+      working-directory: ${{ github.workspace }}/build
+      run: cmake .. -DCMAKE_BUILD_TYPE=${{ matrix.build-type }}
+
+    - name: Build
+      shell: bash
+      working-directory: ${{ github.workspace }}/build
+      run: cmake --build . --config ${{ matrix.build-type }}
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: ${{ matrix.os }}-build
+        path: ${{ github.workspace }}/build/
